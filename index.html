@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b12">
+<title>INÁCIO MARKETS — Radar</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111722;--line:#263244;--muted:#91a0b5;--blue:#36a3ff;--silver:#d8e0ea;--green:#39d69a;--red:#ff6b78}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#142238 0,#080b12 48%);color:#f5f7fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:850px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.brand{font-weight:850;letter-spacing:.09em;font-size:18px}.tag{font-size:10px;color:var(--muted);letter-spacing:.2em;margin-top:4px}
+.pill{border:1px solid #245b89;color:#83c8ff;padding:6px 10px;border-radius:30px;font-size:11px;font-weight:700}
+h1{font-size:clamp(27px,6vw,38px);margin:10px 0 4px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:linear-gradient(145deg,#151e2b,#0f1520);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 12px 40px #0003}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:var(--muted)}.small{font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{background:#0b111b;border:1px solid #202c3d;border-radius:13px;padding:13px}.metric span{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:20px;margin-top:5px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--muted);font-size:11px;font-weight:600;padding:10px 6px;border-bottom:1px solid var(--line)}td{padding:13px 6px;border-bottom:1px solid #202a39;font-size:13px;font-variant-numeric:tabular-nums}td:last-child,th:last-child{text-align:right}
+.asset{font-weight:750}.pair{color:var(--muted);font-size:11px;margin-top:3px}.up{color:var(--green)}.down{color:var(--red)}
+button{background:#1677c8;color:white;border:0;border-radius:11px;padding:11px 14px;font-weight:750;font-size:13px}
+button:disabled{opacity:.55}.status{display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}.dot.off{background:#ffbd4a}
+.notice{font-size:12px;line-height:1.5;color:#b8c3d2}.footer{color:#718096;font-size:11px;text-align:center;margin-top:20px}
+@media(max-width:520px){main{padding:18px 12px 30px}.cards{grid-template-columns:1fr 1fr}.metric strong{font-size:17px}td{font-size:12px;padding:12px 4px}.hide-mobile{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="brand">INÁCIO <span style="color:#65baff">MARKETS</span></div><div class="tag">TRADE • INVEST • EVOLVE</div></div>
+    <div class="pill">RADAR · CONSULTA</div>
+  </header>
+  <h1>Radar de mercado</h1>
+  <p class="sub">Criptoativos · cotações públicas · sem execução de ordens</p>
+
+  <section class="panel">
+    <div class="row"><div><div class="muted small">ATIVO EM DESTAQUE</div><div id="heroName" style="font-size:19px;font-weight:800;margin-top:5px">Bitcoin · BTC/USDT</div></div><div class="status small"><i id="dot" class="dot off"></i><span id="connection">Conectando…</span></div></div>
+    <div id="heroPrice" style="font-size:clamp(30px,8vw,42px);font-weight:850;letter-spacing:-.04em;margin:18px 0 2px">—</div>
+    <div id="heroChange" class="muted small">Aguardando dados da API</div>
+  </section>
+
+  <section class="cards">
+    <div class="metric"><span>ATIVOS MONITORADOS</span><strong>05</strong></div>
+    <div class="metric"><span>ATUALIZAÇÃO</span><strong id="refreshRate">30s</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="margin-bottom:8px"><strong>Mercados acompanhados</strong><button id="refresh">Atualizar agora</button></div>
+    <div style="overflow-x:auto">
+    <table><thead><tr><th>ATIVO</th><th>PREÇO (USDT)</th><th>24H</th></tr></thead><tbody id="rows">
+      <tr><td colspan="3" class="muted">Carregando cotações…</td></tr>
+    </tbody></table>
+    </div>
+    <div class="row small muted" style="margin-top:12px"><span id="updated">Última atualização: —</span><span id="source">Fonte: Binance</span></div>
+  </section>
+
+  <section class="panel">
+    <strong>Sobre os dados</strong>
+    <p class="notice">Consulta pública de mercado da Binance. Os preços podem atrasar ou ficar indisponíveis. Este painel é demonstrativo e somente de leitura: não possui cadastro, carteira, depósitos, saques nem botão de compra ou venda.</p>
+    <p id="error" class="notice" style="color:#ffbd4a" aria-live="polite"></p>
+  </section>
+  <div class="footer">INÁCIO MARKETS · PROTÓTIPO DE DESENVOLVIMENTO · NÃO É UMA CORRETORA</div>
+</main>
+<script>
+const API='https://data-api.binance.vision/api/v3/ticker/24hr?symbol=';
+const assets=[
+  {symbol:'BTCUSDT',name:'Bitcoin',pair:'BTC/USDT'},
+  {symbol:'ETHUSDT',name:'Ethereum',pair:'ETH/USDT'},
+  {symbol:'SOLUSDT',name:'Solana',pair:'SOL/USDT'},
+  {symbol:'BNBUSDT',name:'BNB',pair:'BNB/USDT'},
+  {symbol:'XRPUSDT',name:'XRP',pair:'XRP/USDT'}
+];
+const $=id=>document.getElementById(id);
+const money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits: n>=1000?2:4});
+let cache=[];
+function render(data){
+ cache=data;
+ $('rows').innerHTML=data.map((x,i)=>`<tr data-index="${i}" style="cursor:pointer"><td><div class="asset">${x.name}</div><div class="pair">${x.pair}</div></td><td>${money(x.lastPrice)}</td><td class="${Number(x.priceChangePercent)>=0?'up':'down'}">${Number(x.priceChangePercent)>=0?'+':''}${Number(x.priceChangePercent).toFixed(2)}%</td></tr>`).join('');
+ $('rows').querySelectorAll('tr').forEach(tr=>tr.addEventListener('click',()=>showHero(Number(tr.dataset.index))));
+ showHero(0);
+ $('updated').textContent='Última atualização: '+new Date().toLocaleTimeString('pt-BR');
+ $('connection').textContent='Conectado';$('dot').classList.remove('off');$('error').textContent='';
+}
+function showHero(i){
+ const x=cache[i];if(!x)return;
+ $('heroName').textContent=x.name+' · '+x.pair;
+ $('heroPrice').textContent='$'+money(x.lastPrice);
+ const p=Number(x.priceChangePercent);
+ $('heroChange').textContent=(p>=0?'+':'')+p.toFixed(2)+'% nas últimas 24 horas';
+ $('heroChange').className=(p>=0?'up':'down')+' small';
+}
+async function update(){
+ $('refresh').disabled=true;
+ try{
+  const data=await Promise.all(assets.map(async a=>{
+   const r=await fetch(API+encodeURIComponent(a.symbol),{cache:'no-store'});
+   if(!r.ok)throw new Error('A fonte de dados respondeu com erro ('+r.status+').');
+   return {...await r.json(),...a};
+  }));
+  render(data);
+ }catch(e){
+  $('connection').textContent='Sem conexão';$('dot').classList.add('off');
+  $('error').textContent='Não foi possível carregar as cotações. Tente novamente mais tarde. '+e.message;
+  if(!cache.length)$('rows').innerHTML='<tr><td colspan="3" class="muted">Cotações indisponíveis no momento.</td></tr>';
+ }finally{$('refresh').disabled=false;}
+}
+$('refresh').addEventListener('click',update);
+update();setInterval(update,30000);
+</script>
+</body>
+</html>
